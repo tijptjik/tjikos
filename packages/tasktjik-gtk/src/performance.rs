@@ -286,14 +286,16 @@ fn task_application_keyboard_and_host_boundary() {
     key("e");
     assert!(view.is_editing());
     key("Escape");
-    view.focus();
-    key("n");
-    assert!(
-        view.is_editing(),
-        "N must open the editor from the task application"
-    );
-    key("Escape");
-    assert!(!view.is_editing());
+    for shortcut in ["c", "n"] {
+        view.focus();
+        key(shortcut);
+        assert!(
+            view.is_editing(),
+            "{shortcut} must open the new task editor"
+        );
+        key("Escape");
+        assert!(!view.is_editing());
+    }
     assert_eq!(
         exits.get(),
         0,
@@ -303,12 +305,12 @@ fn task_application_keyboard_and_host_boundary() {
     key("slash");
     assert!(WidgetExt::is_visible(&view.filter));
     assert!(std::process::Command::new("wtype")
-        .arg("n")
+        .arg("nc")
         .status()
         .unwrap()
         .success());
     settle();
-    assert_eq!(view.filter.text().as_str(), "n");
+    assert_eq!(view.filter.text().as_str(), "nc");
     assert!(!view.is_editing(), "filter text must not invoke New");
     key("Escape");
     assert!(!WidgetExt::is_visible(&view.filter));

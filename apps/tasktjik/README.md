@@ -230,8 +230,8 @@ members; projects without dated members follow dated tasks when sorting by due d
 choice is saved locally and shared with the Runtjik task view. Empty groups are shown
 only during a drag. Double-click a task, use the pencil, or press **E** to edit it.
 Hover a task to reveal its animated completion checkbox; **D** also toggles completion.
-**C** immediately cancels the focused task, with rollback if saving fails. **Cancel
-task** and **C** also work in the editor (C does not intercept typing in text fields).
+**C** or **N** opens a new item. **Shift+C** cancels the focused task, with rollback if saving fails. **Cancel
+task** and **Shift+C** also work in the QuickShell editor outside text fields.
 Click a project or press **Enter** to open it, with its groups starting in column one.
 
 Double-click a group heading to edit its name in place for only the tasks currently
@@ -342,8 +342,8 @@ selected branch to finish. Cancellation propagates only to dependent steps;
 `acceptCancelled: true` makes a join wait until every dependency is done or cancelled. A
 `group` node contains independent steps and resolves automatically. Reopening a
 dependency blocks its successors without erasing completion history. The desktop and web
-editors expose dependency selection and cancellation. On the desktop, **C** cancels the
-focused ordinary step; **C** again restores an explicitly cancelled step. API clients
+editors expose dependency selection and cancellation. In QuickShell, **Shift+C** cancels the
+focused ordinary step; **Shift+C** again restores an explicitly cancelled step. API clients
 use revision-checked `subtask-cancel` with `subtask_id`. Template copies remap
 dependencies and reset completion/cancellation. Install the authority and clients
 together; capability `conditional_pathways` indicates support.
@@ -375,7 +375,7 @@ Neither host duplicates task authority or recurrence rules.
 
 Escape first closes an editor, filter or local panel. At the application root it closes
 the standalone window or returns to Runtjik, keeping the launcher open. `/` focuses the
-filter; `n` opens New; `e` edits; `s` snoozes; `d` completes and double-D deletes;
+filter; `c` or `n` opens New; `e` edits; `s` snoozes; `d` completes and double-D deletes;
 Shift-N, `w`, `m` and `l` select Today, This week, This month and All tasks. Existing
 `tasktjik/ui.ini` domain order, project placement and double-D timing are shared by both
 hosts. Synthetic demos do not read or write these personal preferences.

@@ -691,17 +691,17 @@ Pane {
                             ['⌥ G','Group'],['⌥ T','Tags'],
                             ['⌥ D','Due date'],['⌥ R','Repeat'],
                             ['⌥ L','Reference / note'],['⌥ M','Reminder'],
-                            ['C','Cancel task (outside text fields)'],['⌃ ↵','Save'],['⎋','Close editor']
+                            ['⇧ C','Cancel task (outside text fields)'],['⌃ ↵','Save'],['⎋','Close editor']
                         ]:collection==='reading'?[
-                            ['N','Save a page'],['D','Mark read / unread'],
+                            ['N / C','Save a page'],['D','Mark read / unread'],
                             ['E / T','Edit page'],['G','Edit category'],
                             ['/','Search pages'],['↵','Open page'],
                             ['← →','Previous / next page'],['↑ ↓ / J K','Select row'],
                             ['P','Remove page'],['U / Ctrl+Z','Undo'],['⎋','Close window']
                         ]:[
-                            ['N','New item'],['⇧ N','Today'],
+                            ['N / C','New item'],['⇧ N','Today'],
                             ['W','This week'],['M','This month'],['L','All tasks'],
-                            ['D','Mark done'],['D D','Delete task'],['C','Cancel task'],['P','Purge task'],['U / Ctrl+Z','Undo'],
+                            ['D','Mark done'],['D D','Delete task'],['⇧ C','Cancel task'],['P','Purge task'],['U / Ctrl+Z','Undo'],
                             ['E / T','Edit task'],['G','Edit group'],
                             ['S','Snooze'],['/','Search'],
                             ['Ctrl+V','Attach clipboard image'],
@@ -873,7 +873,7 @@ Pane {
         request({action:'status',id:editing.id,revision:editing.revision,period:editing.period,status:editing.status==='cancelled'?'ready':'cancelled',actor:'user'});
     }
     Shortcut {
-        sequence:'C';autoRepeat:false
+        sequence:'Shift+C';autoRepeat:false
         enabled:app.editor==='edit' && !!app.editing && app.editing.kind==='todo' && !!app.editing.id && !app.requestBusy && !(app.Window.window && app.Window.window.activeFocusItem && app.Window.window.activeFocusItem.cursorPosition!==undefined)
         onActivated:app.cancelTask()
     }
@@ -1092,12 +1092,13 @@ Pane {
         if(groupRename)return;
         // An open filter must not disable list shortcuts after focus returns to a task.
         if(editor || filterInput.activeFocus){if(event.key===Qt.Key_Escape && editor){cancelEditor();event.accepted=true;}return;}
-        if(event.key===Qt.Key_N){if(event.modifiers & Qt.ShiftModifier && collection!=='reading')view='today';else newDefault();}
+        if(event.key===Qt.Key_C && event.modifiers===Qt.NoModifier)newDefault();
+        else if(event.key===Qt.Key_N){if(event.modifiers & Qt.ShiftModifier && collection!=='reading')view='today';else newDefault();}
         else if(event.key===Qt.Key_L)view='all';
         else if(event.key===Qt.Key_W && collection!=='reading')view='week';
         else if(event.key===Qt.Key_M && collection!=='reading')view='month';
         else if(event.key===Qt.Key_D && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))){if(!event.isAutoRepeat)pressD();}
-        else if(event.key===Qt.Key_C && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))){if(!event.isAutoRepeat)cancelFocusedTask();}
+        else if(event.key===Qt.Key_C && event.modifiers===Qt.ShiftModifier){if(!event.isAutoRepeat)cancelFocusedTask();}
         else if((event.key===Qt.Key_Return || event.key===Qt.Key_Enter || event.key===Qt.Key_Space) && taskSelectionActive && selectedSubtaskId){if(!event.isAutoRepeat)toggleCompletion(selectedId,selectedSubtaskId);}
         else if((event.key===Qt.Key_Return || event.key===Qt.Key_Enter) && selected && selected.kind==='project')enterProject(selected);
         else if((event.key===Qt.Key_Return || event.key===Qt.Key_Enter) && selected && (selected.subtasks || []).length){toggleExpanded(selected.id);}
@@ -1781,7 +1782,7 @@ Pane {
                     Layout.topMargin:6;spacing:8
                     QuietButton {primary:true;text:pendingSave?'Saving…':draftId?'Save and close tab':'Save';enabled:!pendingSave && titleInput.text.trim()!=='';onClicked:saveEditor()}
                     QuietButton {text:'Close';enabled:!pendingSave;onClicked:cancelEditor()}
-                    QuietButton {objectName:'cancel-task';text:editing && editing.status==='cancelled'?'Restore task (C)':'Cancel task (C)';visible:!!editing && !!editing.id && editing.kind==='todo';enabled:!requestBusy && !pendingSave;onClicked:app.cancelTask()}
+                    QuietButton {objectName:'cancel-task';text:editing && editing.status==='cancelled'?'Restore task (Shift+C)':'Cancel task (Shift+C)';visible:!!editing && !!editing.id && editing.kind==='todo';enabled:!requestBusy && !pendingSave;onClicked:app.cancelTask()}
                 }
                 ColumnLayout {
                     id:metadataFooter

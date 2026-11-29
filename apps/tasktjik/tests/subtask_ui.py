@@ -73,6 +73,7 @@ shell.write_text(shell.read_text().replace('import QtQuick\n','import QtQuick\ni
         function task(id:string):void {const row=pointer.findChild(view,'task-'+id);pointer.mouseClick(row,80,12);}
         function select(id:string):void {view.selectedId=id;view.focusList();}
         function key(code:int):void {pointer.keyClick(code);}
+        function cancelShortcut():void {pointer.keyClick(Qt.Key_C,Qt.ShiftModifier);}
         function has(id:string):bool {const row=pointer.findChild(view,'subtask-'+id);return !!row && row.visible;}
         function layout(id:string):string {const row=pointer.findChild(view,'subtask-'+id),date=pointer.findChild(view,'subtask-date-'+id);const card=pointer.findChild(view,'task-'+view.selectedId);return JSON.stringify({date:date.text,dateX:date.mapToItem(view,0,0).x,cardX:card.mapToItem(view,0,0).x,dot:row.dotColor.toString(),title:row.modelData.title,bold:pointer.findChild(row,'subtask-title-'+id).font.bold,strikeout:pointer.findChild(row,'subtask-title-'+id).font.strikeout});}
         function focus(id:string):void {pointer.findChild(view,'subtask-'+id).forceActiveFocus();}
@@ -153,7 +154,7 @@ with (root/'qml.log').open('w') as log:
         def path_status(id):
             task = next(t for t in state()['tasks'] if t['id'] == pathways['id'])
             return next(r['status'] for r in task['workflowRows'] if r['id'] == id)
-        ipc('focus','video');ipc('key',ord('C'));wait(lambda:path_status('video')=='cancelled')
+        ipc('focus','video');ipc('cancelShortcut');wait(lambda:path_status('video')=='cancelled')
         assert path_status('video-review') == 'cancelled'
         assert path_status('thanks') == 'blocked'
         for id in ['book','book-review','book-compiled']:
@@ -165,7 +166,7 @@ with (root/'qml.log').open('w') as log:
         assert json.loads(ipc('layout','path-received'))['strikeout']
         ipc('focus','thanks');time.sleep(.2)
         ipc('capture',root/'pathways-ready.png');wait(lambda:(root/'pathways-ready.png').exists())
-        ipc('focus','video');ipc('key',ord('C'));wait(lambda:path_status('video')=='ready')
+        ipc('focus','video');ipc('cancelShortcut');wait(lambda:path_status('video')=='ready')
         assert path_status('thanks') == 'blocked'
         assert not json.loads(ipc('layout','path-received'))['strikeout']
         assert path_status('book-compiled') == 'done'

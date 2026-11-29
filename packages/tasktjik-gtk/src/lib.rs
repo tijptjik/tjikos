@@ -473,11 +473,11 @@ impl TaskView {
         help.set_child(Some(&icons::icon("keyboard")));
         help.add_css_class("icon-button");
         let shortcuts = gtk::Label::new(Some(
-            "N  New task     /  Search
+            "N / C  New task     /  Search
 E  Edit     S  Snooze
 T then D/W/M/A/P  Time view
 M then T/R/P/B  Mode
-D  Complete     D D  Delete
+D  Complete     D D  Delete     Shift+C  Cancel
 J / K  Navigate     Enter  Expand
 Ctrl+Z  Undo     Escape  Back",
         ));
@@ -915,12 +915,12 @@ Ctrl+Z  Undo     Escape  Back",
                         v.snooze(t);
                     }
                 }
-                gdk::Key::c => {
+                gdk::Key::C if mods.contains(gdk::ModifierType::SHIFT_MASK) => {
                     if let Some(t) = v.selected_task() {
                         v.action("status", &t, json!({"status":"cancelled"}));
                     }
                 }
-                gdk::Key::n => {
+                gdk::Key::n | gdk::Key::c => {
                     v.edit(json!({"kind":v.collection.borrow().clone(),"title":"","group":"All","project":v.project.borrow().clone()}));
                 }
                 gdk::Key::v if mods.contains(gdk::ModifierType::CONTROL_MASK) => { if let Some(t)=v.selected_task(){v.paste_image(t);} }

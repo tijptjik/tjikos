@@ -66,6 +66,7 @@ s = s.replace('    Component.onCompleted:', '''    TestCase {id:pointer;name:"Pr
         function cancelDrag():void {pointer.keyClick(Qt.Key_Escape);pointer.mouseRelease(view,0,0);}
         function leave():void {view.leaveProject();}
         function key(code:int):void {view.Window.window.requestActivate();pointer.wait(30);pointer.keyClick(code);}
+        function cancelShortcut():void {view.Window.window.requestActivate();pointer.wait(30);pointer.keyClick(Qt.Key_C,Qt.ShiftModifier);}
         function expand(id:string):void {view.toggleExpanded(id);}
         function toggle(id:string):void {const box=pointer.findChild(view,'subtask-complete-'+id);pointer.mouseClick(box,box.width/2,box.height/2);}
         function newTemplate():void {view.testNewTemplate();}
@@ -168,7 +169,7 @@ with (root / 'qml.log').open('w') as log:
         ipc('save');wait(lambda: any(t['title'] == 'Created template' for t in state()['tasks']))
         created_template = next(t for t in state()['tasks'] if t['title'] == 'Created template')
         assert created_template['kind'] == 'template' and created_template['subtasks'][0]['kind'] == 'flow'
-        # Direct manipulation: double click edits, C cancels, and hover check completes.
+        # Direct manipulation: double click edits, C opens New, Shift+C cancels, and hover check completes.
         ipc('settingsClose');ipc('back');ipc('select', project['id']);ipc('clickTask', project['id'], 'false')
         wait(lambda: state()['project'] == project['id'])
         time.sleep(.3)
@@ -177,13 +178,16 @@ with (root / 'qml.log').open('w') as log:
         ipc('clickTask', member['id'], 'true');wait(lambda: state()['editor'] == 'edit')
         assert current()['done'] is False
         ipc('key', 0x01000000);ipc('select', member['id']);ipc('key', ord('C'))
+        wait(lambda: state()['editor'] == 'edit' and state()['edit']['title'] == '')
+        assert current()['done'] is False and current()['status'] != 'cancelled'
+        ipc('key', 0x01000000);ipc('select', member['id']);ipc('cancelShortcut')
         wait(lambda: current()['status'] == 'cancelled' and not state()['busy'])
         restored = current()
         request({'action':'status','id':restored['id'],'revision':restored['revision'],'status':'ready','actor':'fixture'})
         ipc('refresh');wait(lambda: current()['status'] == 'ready')
         ipc('select',member['id'])
         ipc('key', ord('E'));wait(lambda: state()['editor'] == 'edit')
-        ipc('select', member['id']);ipc('key', ord('C'))
+        ipc('select', member['id']);ipc('cancelShortcut')
         wait(lambda: current()['status'] == 'cancelled' and not state()['editor'])
         restored = current()
         request({'action':'status','id':restored['id'],'revision':restored['revision'],'status':'ready','actor':'fixture'})

@@ -13,7 +13,7 @@ week's tasks; Shift+N shows today, `l` includes every date and undated tasks, an
 returns to this week. Completed tasks remain visible with a strike through, including
 tasks completed today outside the date filter.
 
-`n` creates a task; `d` toggles the selected occurrence; `t` opens title editing; `g`
+`c` or `n` creates a task; `d` toggles the selected occurrence; `t` opens title editing; `g`
 focuses the group dropdown; `s` opens snooze. Up/Down or j/k select tasks. The requested
 `n` bindings conflicted, so today uses Shift+N.
 

@@ -338,6 +338,9 @@ impl Reading {
                     };
                     v.emit_selected(action);
                 }
+                gtk::gdk::Key::c if !mods.contains(gtk::gdk::ModifierType::CONTROL_MASK) => {
+                    v.emit("new", json!({}))
+                }
                 gtk::gdk::Key::n | gtk::gdk::Key::N => v.emit("new", json!({})),
                 gtk::gdk::Key::slash => {
                     v.filter.set_visible(true);
@@ -825,6 +828,8 @@ mod tests {
         };
         settle();
         view.root.grab_focus();
+        key(&["-k", "c"]);
+        assert_eq!(actions.borrow().last().unwrap().0, "new");
         key(&["-k", "Down"]);
         assert_eq!(view.selected.borrow().as_str(), "two");
         key(&["-k", "Return"]);

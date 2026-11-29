@@ -52,7 +52,7 @@ def main():
                 hypr("dismissnotify")
                 time.sleep(0.3)
                 snapshot("tasktjik-initial.png")
-                key("n")
+                key("c")
                 subprocess.run(["wtype", "Shared GTK synthetic task"], check=True)
                 time.sleep(0.3)
                 snapshot("tasktjik-editor.png")
@@ -88,7 +88,7 @@ def main():
             for query in ["/todo", "/reading"]:
                 run("test-query", query)
                 wait_for(lambda: status().get("resultQuery") == query and not status().get("busy"))
-                key("n")
+                key("c")
                 wait_for(lambda: status()["app_state"].get("gtk_view") == "editor")
                 key("Escape")
                 wait_for(lambda: status()["app_state"].get("gtk_view") != "editor")

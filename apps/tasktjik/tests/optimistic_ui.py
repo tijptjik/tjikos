@@ -75,6 +75,7 @@ shell.write_text(shell.read_text().replace('import QtQuick\n','import QtQuick\ni
         function subfocus(id:string):string {const row=pointer.findChild(view,'subtask-'+id),chevron=pointer.findChild(view,'subtask-chevron-'+id);return JSON.stringify({selected:row.selected,chevron:chevron.visible,queue:view.completionQueue.length});}
         function select(id:string):void {view.selectedId=id;view.focusList();}
         function key(code:int):void {pointer.keyClick(code);}
+        function cancelShortcut():void {pointer.keyClick(Qt.Key_C,Qt.ShiftModifier);}
         function backgroundFocus():string {
             const task=view.selectedId,subtask=view.selectedSubtaskId;
             for(const key of [Qt.Key_Up,Qt.Key_Down,Qt.Key_Left,Qt.Key_Right]) {
@@ -176,16 +177,16 @@ with (root/'qml.log').open('w') as log:
         restored=task(dependent['id'],True)
         assert not restored['subtasks'][0]['done'] and not restored['subtasks'][1]['items'][0]['done']
         assert restored['revision']==dependent['revision']
-        # C hides the focused task before persistence, survives stale refresh,
+        # Shift+C hides the focused task before persistence, survives stale refresh,
         # and restores it on failure. A later successful cancellation persists.
         ipc('select',plain['id']);ipc('snapshot');(home/'hold').touch();(home/'fail').touch()
-        ipc('key',ord('C'))
+        ipc('cancelShortcut')
         assert task(plain['id'],True)['status']=='cancelled' and task(plain['id'])['status']!='cancelled'
         assert not any(r['id']==plain['id'] for r in state()['rows'])
         ipc('stale');assert task(plain['id'],True)['status']=='cancelled'
         (home/'hold').unlink();wait(lambda:not state()['queue'] and not state()['busy'])
         assert task(plain['id'],True)['status']!='cancelled' and any(r['id']==plain['id'] for r in state()['rows'])
-        ipc('select',plain['id']);ipc('key',ord('C'))
+        ipc('select',plain['id']);ipc('cancelShortcut')
         wait(lambda:not state()['queue'] and not state()['busy'])
         assert task(plain['id'])['status']=='cancelled'
         ipc('hoverAdd',member['id']);time.sleep(.7)
