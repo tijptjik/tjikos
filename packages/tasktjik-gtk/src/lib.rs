@@ -88,24 +88,6 @@ pub(crate) fn focus_within(widget: &impl IsA<gtk::Widget>) -> bool {
 }
 pub(crate) fn quiet_selector(dropdown: &gtk::DropDown) {
     dropdown.add_css_class("quiet-selector");
-    let factory = gtk::SignalListItemFactory::new();
-    factory.connect_setup(|_, item| {
-        let item = item.downcast_ref::<gtk::ListItem>().unwrap();
-        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        row.append(&gtk::Label::new(None));
-        row.append(&gtk::Label::new(Some("↕")));
-        item.set_child(Some(&row));
-    });
-    factory.connect_bind(|_, item| {
-        let item = item.downcast_ref::<gtk::ListItem>().unwrap();
-        let value = item.item().and_downcast::<gtk::StringObject>().unwrap();
-        let row = item.child().and_downcast::<gtk::Box>().unwrap();
-        row.first_child()
-            .and_downcast::<gtk::Label>()
-            .unwrap()
-            .set_text(&value.string());
-    });
-    dropdown.set_factory(Some(&factory));
 }
 fn visual_tasks(value: &Value) -> Value {
     let mut value = value.clone();

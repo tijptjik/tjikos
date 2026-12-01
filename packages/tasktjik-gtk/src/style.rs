@@ -50,7 +50,15 @@ pub const CSS: &str = r#"
 .tjik .tasktjik button.flat { border-color: transparent; }
 .tjik .tasktjik button.flat:checked { border-color: #555169; background: #39354b; }
 .tjik .tasktjik dropdown > button { background: transparent; border-color: #484459; min-width: 0; }
-.tjik .tasktjik dropdown.quiet-selector arrow { opacity: 0; min-width: 0; min-height: 0; -gtk-icon-size: 0; }
+.tjik .tasktjik dropdown.quiet-selector arrow { color: #aaa5ba; min-width: 12px; min-height: 12px; -gtk-icon-size: 12px; margin-left: 8px; }
+.tjik .tasktjik dropdown popover > contents { background: #302c43; color: #f5f5f7; border: 1px solid #555169; border-radius: 12px; padding: 6px; box-shadow: 0 6px 18px alpha(black, .28); }
+.tjik .tasktjik dropdown popover listview { background: transparent; }
+.tjik .tasktjik dropdown popover listview row { min-height: 34px; padding: 2px 10px; margin: 2px 0; border-radius: 7px; color: #f5f5f7; }
+.tjik .tasktjik dropdown popover listview row:hover { background: #484158; }
+.tjik .tasktjik dropdown popover listview row:selected { background: alpha(#a8c7a0, .14); color: #c6dfbf; }
+.tjik .tasktjik dropdown popover listview row:focus-visible { outline: 1px solid #a8c7a0; outline-offset: -1px; }
+.tjik .tasktjik dropdown popover listview row cellview { padding: 0; }
+.tjik .tasktjik dropdown popover listview row image { color: #a8c7a0; margin-left: 16px; }
 .tjik .shell.task-host .tasktjik button { min-height: 20px; padding: 3px 6px; }
 .tjik .shell.task-host .tasktjik .icon-button { min-width: 18px; padding: 3px; }
 .tjik .shell.task-host .tasktjik .task-footer button { min-width: 18px; min-height: 18px; padding: 5px; }
