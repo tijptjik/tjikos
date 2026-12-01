@@ -1536,10 +1536,11 @@ Ctrl+Z  Undo     Escape  Back",
                     continue;
                 }
             } else if !s(task, "project").is_empty()
-                && state["tasks"].as_array().is_some_and(|rows| {
-                    rows.iter()
-                        .any(|p| p["id"] == task["project"] && p["onlyInProject"] == true)
-                })
+                && (task["onlyInProject"] == true
+                    || state["tasks"].as_array().is_some_and(|rows| {
+                        rows.iter()
+                            .any(|p| p["id"] == task["project"] && p["onlyInProject"] == true)
+                    }))
             {
                 continue;
             }
@@ -2115,7 +2116,7 @@ Ctrl+Z  Undo     Escape  Back",
         row.append(&title);
         card.append(&row);
         if s(&task, "kind") == "project" {
-            let (completed, total) =
+            let (completed, due, total) =
                 presentation::project_progress(&task, &self.state.borrow(), self.dates.selected());
             let progress = gtk::DrawingArea::builder()
                 .content_height(4)
@@ -2125,7 +2126,7 @@ Ctrl+Z  Undo     Escape  Back",
             progress.set_margin_start(36);
             progress.set_margin_top(5);
             progress.set_margin_bottom(5);
-            let label = format!("Project progress: {completed} of {total} complete");
+            let label = format!("Project progress: {completed} of {total} complete, {due} due");
             progress.set_tooltip_text(Some(&label));
             progress.update_property(&[gtk::accessible::Property::Label(&label)]);
             progress.set_draw_func(move |_, c, width, _| {
@@ -2140,6 +2141,13 @@ Ctrl+Z  Undo     Escape  Back",
                     c.set_source_rgb(168. / 255., 199. / 255., 160. / 255.);
                     c.move_to(2., 2.);
                     c.line_to((width * completed as f64 / total as f64 - 2.).max(2.), 2.);
+                    let _ = c.stroke();
+                }
+                if due > 0 {
+                    let unit = (width - 4.).max(0.) / total as f64;
+                    c.set_source_rgb(0.91, 0.42, 0.44);
+                    c.move_to(2. + unit * completed as f64, 2.);
+                    c.line_to(2. + unit * (completed + due) as f64, 2.);
                     let _ = c.stroke();
                 }
             });

@@ -83,7 +83,7 @@ pub fn project_progress(
     project: &serde_json::Value,
     state: &serde_json::Value,
     view: u32,
-) -> (usize, usize) {
+) -> (usize, usize, usize) {
     use super::s;
     let today = NaiveDate::parse_from_str(s(state, "today"), "%Y-%m-%d")
         .unwrap_or_else(|_| chrono::Local::now().date_naive());
@@ -100,6 +100,9 @@ pub fn project_progress(
     };
     let mut total = 0;
     let mut done = 0;
+    let mut due_count = 0;
+    let current_date = today.to_string();
+    let now = chrono::Utc::now();
     for task in state["tasks"].as_array().into_iter().flatten().filter(|t| {
         t["project"] == project["id"] && s(t, "kind") == "todo" && s(t, "status") != "cancelled"
     }) {
@@ -116,12 +119,17 @@ pub fn project_progress(
         } else {
             s(task, "effectiveDue")
         };
-        if view == 0 || within(due) || completed {
+        let is_due = task["done"] != true
+            && !due.is_empty()
+            && due <= current_date.as_str()
+            && active_snooze(task, now).is_none();
+        if view == 0 || within(due) || completed || is_due {
+            due_count += usize::from(is_due && !completed);
             total += 1;
             done += usize::from(completed);
         }
     }
-    (done, total)
+    (done, due_count, total)
 }
 
 #[test]
@@ -133,13 +141,18 @@ fn project_progress_matches_calendar_and_cancelled_semantics() {
         {"kind":"todo","project":"project","done":false,"due":"2026-11-12"},
         {"kind":"todo","project":"project","done":false,"completions":{"period":"2026-11-10T12:00:00Z"}},
         {"kind":"todo","project":"project","done":true,"status":"cancelled"},
-        {"kind":"todo","project":"other","done":true}
+        {"kind":"todo","project":"other","done":true},
+        {"kind":"todo","project":"project","due":"2026-11-08"},
+        {"kind":"todo","project":"project","effectiveDue":"2026-11-10"}
     ]});
-    assert_eq!(project_progress(&project, &state, 0), (1, 3));
-    assert_eq!(project_progress(&project, &state, 1), (1, 1));
-    assert_eq!(project_progress(&project, &state, 2), (2, 3));
-    assert_eq!(project_progress(&project, &state, 3), (2, 3));
-    assert_eq!(project_progress(&json!({"id":"empty"}), &state, 0), (0, 0));
+    assert_eq!(project_progress(&project, &state, 0), (1, 2, 5));
+    assert_eq!(project_progress(&project, &state, 1), (1, 2, 3));
+    assert_eq!(project_progress(&project, &state, 2), (2, 2, 5));
+    assert_eq!(project_progress(&project, &state, 3), (2, 2, 5));
+    assert_eq!(
+        project_progress(&json!({"id":"empty"}), &state, 0),
+        (0, 0, 0)
+    );
 }
 
 /// Latest completion, including recurring-task periods; missing dates sort last.

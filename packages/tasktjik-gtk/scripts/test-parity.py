@@ -573,7 +573,7 @@ with rendering_display():
                 kind="project",
                 group="Home",
             )
-            project["onlyInProject"] = True
+            project["onlyInProject"] = False
             state["tasks"].append(project)
             for index in range(2):
                 state["tasks"].append(
@@ -581,6 +581,8 @@ with rendering_display():
                         state["tasks"][0],
                         id=f"project-child-{index}",
                         project="project-1",
+                        onlyInProject=True,
+                        effectiveDue=state["today"],
                         group="Home",
                         done=index == 0,
                         title=f"Synthetic project child {index}",
@@ -590,7 +592,8 @@ with rendering_display():
             command("update", state=state)
             progress = item("project-progress-project-1")
             assert progress["height"] == 4, progress
-            assert progress["tooltip"] == "Project progress: 1 of 2 complete", progress
+            assert progress["tooltip"] == "Project progress: 1 of 2 complete, 1 due", progress
+            assert all(g["text"] != "Synthetic project child 1" for g in inspect()["geometry"])
             assert not any(
                 g["text"] == "Tasks" and g["type"] == "GtkLabel" and g["y"] > 100
                 for g in inspect()["geometry"]
