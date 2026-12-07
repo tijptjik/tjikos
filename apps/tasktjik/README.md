@@ -179,9 +179,11 @@ History starts when the updated authority is installed; old actions and legacy f
 storage do not have an undo journal. Text fields retain their normal Ctrl+Z text undo.
 
 Tasks can be dragged in every sort mode, within or between groups. The original row
-stays at half opacity, a compact title preview follows the pointer, and a gap opens at
-the destination. Release to show the new group immediately while it saves; Escape
-cancels a drag. The selected sort is applied immediately after each drop. **Manual**
+stays at half opacity, a compact title preview follows the pointer, and a label names the drop destination.
+Drop on a category heading to move there or on the center of a project to add the task.
+In **Manual** sort, a line above or below a row marks the insertion point. When project
+sorting pins projects first or last, the whole project row accepts a task.
+Release to apply the move, or press Escape to cancel. The selected sort is applied immediately after each drop. **Manual**
 keeps the dropped position; date and title sorting place the task in their sorted order.
 Rejected moves restore the server state and show an error. Lists auto-scroll near their
 edges, and empty groups remain available as destinations in every mode. Manual positions

@@ -76,7 +76,11 @@ pub const CSS: &str = r#"
 .tjik .tasktjik .task-editor-title { min-height: 46px; padding: 0 10px; }
 .tjik .tasktjik flowboxchild { padding: 0; }
 .tjik .tasktjik .empty-drop-target { padding: 12px 20px; border: 1px dashed #555169; border-radius: 8px; color: #aaa5ba; }
-.tjik .tasktjik .drop-target { box-shadow: inset 0 2px #a8c7a0; }
+.tjik .tasktjik .drop-before { box-shadow: inset 0 3px #a8c7a0; }
+.tjik .tasktjik .drop-after { box-shadow: inset 0 -3px #a8c7a0; }
+.tjik .tasktjik .drop-category { box-shadow: inset 0 0 0 2px #a8c7a0; }
+.tjik .tasktjik .drop-project { box-shadow: inset 0 0 0 2px #c1b0ed; }
+.tasktjik-drag-title, .tjik .tasktjik .drop-hint { background: #302d3e; color: #fff; padding: 6px 12px; border-radius: 8px; }
 .tjik .tasktjik .task-footer { background: #26233a; border-radius: 12px; padding: 3px; }
 .tjik .tasktjik .task-footer menubutton { padding: 0; margin: 0; min-width: 0; min-height: 0; }
 .tjik .tasktjik .task-footer button { color: #8e899e; border: 0; outline: none; box-shadow: none; background: transparent; min-width: 22px; min-height: 22px; padding: 8px; margin: 0; border-radius: 8px; }

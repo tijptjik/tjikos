@@ -116,7 +116,7 @@ with rendering_display():
             command("capture", file=name + ".png")
             subprocess.run(["grim", str(root / (name + "-display.png"))], check=True)
 
-        def drag(source, target, release=True):
+        def drag(source, target, release=True, fraction=0.15):
             a = item("task-" + source)
             b = item("task-" + target)
             x = a["x"] + 100
@@ -125,7 +125,7 @@ with rendering_display():
             event("b 1")
             time.sleep(0.1)
             for i in range(1, 16):
-                move(x + (b["x"] + 150 - x) * i / 15, y + (b["y"] + 8 - y) * i / 15)
+                move(x + (b["x"] + 150 - x) * i / 15, y + (b["y"] + b["height"] * fraction - y) * i / 15)
                 time.sleep(0.03)
             time.sleep(0.2)
             if release:
@@ -532,6 +532,12 @@ with rendering_display():
             command("update", state=fixture)
 
             drag("Work-1", "All-1", False)
+            def expect_preview(target, style, text):
+                assert style in item("task-" + target)["classes"]
+                assert any(g["text"] == text and "drop-hint" in g["classes"]
+                           for g in inspect()["geometry"]), text
+
+            expect_preview("All-1", "drop-category", "Move to category · Inbox")
             shot("gtk-drag")
             event("b 0")
             time.sleep(0.7)
@@ -565,6 +571,13 @@ with rendering_display():
             req = inspect()["requests"][-1]
             assert req["before_id"] == "All-1", req
             command("error", message="Synthetic manual rejection")
+            drag("Work-1", "All-0", False, fraction=0.85)
+            expect_preview("All-0", "drop-after", "Place after Book a dentist appointment")
+            event("b 0")
+            time.sleep(0.5)
+            req = inspect()["requests"][-1]
+            assert req["action"] == "move" and req["before_id"] == "All-1", req
+            command("error", message="Synthetic insert-after rejection")
             state = json.loads((root / "fixture.json").read_text())
             project = dict(
                 state["tasks"][0],
@@ -599,11 +612,22 @@ with rendering_display():
                 for g in inspect()["geometry"]
             ), "Project still has a Tasks button"
             shot("gtk-project-progress")
-            drag("Work-1", "project-1")
+            drag("Work-1", "project-1", False, fraction=0.5)
+            project_row = item("task-project-1")
+            for fraction, style, label in [
+                (0.1, "drop-before", "Place before Launch project"),
+                (0.9, "drop-after", "Place after Launch project"),
+                (0.5, "drop-project", "Add to project · Launch project"),
+            ]:
+                move(project_row["x"] + 150, project_row["y"] + project_row["height"] * fraction)
+                time.sleep(0.3)
+                expect_preview("project-1", style, label)
+            event("b 0")
+            time.sleep(0.5)
             req = inspect()["requests"][-1]
             assert req["action"] == "edit" and req["fields"] == {
                 "project": "project-1",
-                "group": "Home",
+                "group": "Work",
             }, req
             command("error", message="Synthetic project rejection")
             # Empty domains become targets only during the gesture.

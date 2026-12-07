@@ -1,6 +1,7 @@
 //! Reusable Tasktjik view. Mutations use the authority's revisions and request IDs;
 //! this crate owns presentation, never recurrence, workflow or persistence rules.
 mod dialogs;
+mod drag;
 mod editor;
 mod icons;
 mod input;
@@ -163,6 +164,7 @@ pub struct TaskView {
     drag_task: RefCell<Option<Value>>,
     move_projection: RefCell<Option<Value>>,
     empty_targets: gtk::Box,
+    drop_hint: gtk::Label,
     rendered: RefCell<Value>,
     completing: Cell<bool>,
     completion_rows: RefCell<Vec<(gtk::Box, Option<i64>, bool)>>,
@@ -311,6 +313,16 @@ impl TaskView {
         footer.append(&undo);
         footer.append(&details);
         task_surface.add_overlay(&footer);
+        let drop_hint = gtk::Label::builder()
+            .halign(gtk::Align::Center)
+            .valign(gtk::Align::End)
+            .margin_bottom(16)
+            .ellipsize(gtk::pango::EllipsizeMode::End)
+            .can_target(false)
+            .visible(false)
+            .build();
+        drop_hint.add_css_class("drop-hint");
+        task_surface.add_overlay(&drop_hint);
         let view = Rc::new(Self {
             column_count: Cell::new(2),
             root,
@@ -360,6 +372,7 @@ impl TaskView {
             drag_task: RefCell::new(None),
             move_projection: RefCell::new(None),
             empty_targets,
+            drop_hint,
             rendered: RefCell::new(Value::Null),
             completing: Cell::new(false),
             completion_rows: RefCell::new(Vec::new()),
@@ -1702,7 +1715,9 @@ Ctrl+Z  Undo     Escape  Back",
                 }
                 let sort_value = |t: &Value| {
                     let v = s(t, key);
-                    if key == "effectiveDue" {
+                    if key == "manualOrder" && t[key].as_str().is_none() {
+                        format!("{}8", s(t, "id").replace('-', ""))
+                    } else if key == "effectiveDue" {
                         presentation::display_date(t, now)
                     } else {
                         v.to_owned()
@@ -1781,7 +1796,10 @@ Ctrl+Z  Undo     Escape  Back",
             let list =
                 virtual_column::VirtualColumn::new(&self.scroll, tasks.len(), move |index| {
                     weak.upgrade()
-                        .map(|v| v.card(records[index].clone()).upcast())
+                        .map(|v| {
+                            v.card(records[index].clone(), &records[index + 1..])
+                                .upcast()
+                        })
                         .unwrap_or_else(|| gtk::Box::new(gtk::Orientation::Vertical, 0).upcast())
                 });
             list.animate_from(self.flip_positions.borrow().clone());
@@ -1792,25 +1810,7 @@ Ctrl+Z  Undo     Escape  Back",
                     .filter(|_| !collapsed)
                     .map(|(index, task)| (s(task, "id").to_owned(), list.downgrade(), index)),
             );
-            let weak = Rc::downgrade(self);
-            let name = group.clone();
-            let drop = gtk::DropTarget::new(String::static_type(), gdk::DragAction::MOVE);
-            drop.connect_drop(move |_, value, _, _| {
-                let Ok(id) = value.get::<String>() else {
-                    return false;
-                };
-                let Some(v) = weak.upgrade() else {
-                    return false;
-                };
-                let task = v.drag_task.borrow().clone().filter(|t| s(t, "id") == id);
-                if let Some(t) = task {
-                    v.drop_task(&t, &name, "", None);
-                    true
-                } else {
-                    false
-                }
-            });
-            panel.add_controller(drop);
+            self.category_target(&heading, &group);
             list.set_visible(!collapsed);
             panel.append(&list);
             lanes[slot % lanes.len()].append(&panel);
@@ -1883,25 +1883,7 @@ Ctrl+Z  Undo     Escape  Back",
             }
             let label = gtk::Label::new(Some(group));
             label.add_css_class("empty-drop-target");
-            let target = gtk::DropTarget::new(String::static_type(), gdk::DragAction::MOVE);
-            let weak = Rc::downgrade(self);
-            let group = group.to_owned();
-            target.connect_drop(move |_, value, _, _| {
-                let Some(v) = weak.upgrade() else {
-                    return false;
-                };
-                let Ok(id) = value.get::<String>() else {
-                    return false;
-                };
-                let task = v.drag_task.borrow().clone();
-                if let Some(task) = task.filter(|t| s(t, "id") == id) {
-                    v.drop_task(&task, &group, "", None);
-                    true
-                } else {
-                    false
-                }
-            });
-            label.add_controller(target);
+            self.category_target(&label, group);
             self.empty_targets.append(&label);
         }
         self.empty_targets
@@ -2028,7 +2010,7 @@ Ctrl+Z  Undo     Escape  Back",
             }
         }
     }
-    fn card(self: &Rc<Self>, task: Value) -> gtk::Box {
+    fn card(self: &Rc<Self>, task: Value, following: &[Value]) -> gtk::Box {
         let card = gtk::Box::new(gtk::Orientation::Vertical, 5);
         card.set_widget_name(&format!("task-{}", s(&task, "id")));
         card.add_css_class("card");
@@ -2264,9 +2246,17 @@ Ctrl+Z  Undo     Escape  Back",
         let weak = Rc::downgrade(self);
         let drag_id = s(&task, "id").to_owned();
         let ghost = card.downgrade();
-        source.connect_drag_begin(move |source, _| {
+        let drag_title = s(&task, "title").to_owned();
+        source.connect_drag_begin(move |_, drag| {
+            let title = gtk::Label::builder()
+                .label(&drag_title)
+                .max_width_chars(28)
+                .ellipsize(gtk::pango::EllipsizeMode::End)
+                .build();
+            title.add_css_class("tasktjik-drag-title");
+            gtk::DragIcon::for_drag(drag).set_child(Some(&title));
+            drag.set_hotspot(-12, -12);
             if let Some(card) = ghost.upgrade() {
-                source.set_icon(Some(&gtk::WidgetPaintable::new(Some(&card))), 0, 0);
                 card.set_opacity(0.5);
             }
             if let Some(v) = weak.upgrade() {
@@ -2293,63 +2283,14 @@ Ctrl+Z  Undo     Escape  Back",
                 v.drag_scroll.set(0.);
                 v.dragging.set(false);
                 v.empty_targets.set_visible(false);
+                v.drop_hint.set_visible(false);
                 v.drag_task.borrow_mut().take();
                 v.pin_task(&drag_id, false);
                 v.render();
             }
         });
         card.add_controller(source);
-        let weak = Rc::downgrade(self);
-        let target = task.clone();
-        let drop = gtk::DropTarget::new(String::static_type(), gdk::DragAction::MOVE);
-        drop.connect_enter(|target, _, _| {
-            if let Some(w) = target.widget() {
-                w.add_css_class("drop-target");
-            }
-            gdk::DragAction::MOVE
-        });
-        drop.connect_leave(|target| {
-            if let Some(w) = target.widget() {
-                w.remove_css_class("drop-target");
-            }
-        });
-        drop.connect_drop(move |drop, value, _, y| {
-            let Ok(id) = value.get::<String>() else {
-                return false;
-            };
-            let Some(v) = weak.upgrade() else {
-                return false;
-            };
-            let source = v.drag_task.borrow().clone();
-            let Some(t) = source.filter(|t| s(t, "id") == id && t["id"] != target["id"]) else {
-                return false;
-            };
-            if s(&target, "kind") == "project" && s(&t, "kind") == "todo" {
-                v.drop_task(&t, s(&target, "group"), "", Some(s(&target, "id")));
-            } else {
-                let after = drop.widget().is_some_and(|w| y > w.height() as f64 / 2.);
-                let before = if after {
-                    let order = v.order.borrow();
-                    order
-                        .iter()
-                        .position(|(id, _, _)| id == s(&target, "id"))
-                        .and_then(|index| order.get(index + 1))
-                        .map(|(id, _, _)| id.clone())
-                        .filter(|id| {
-                            v.state.borrow()["tasks"].as_array().is_some_and(|ts| {
-                                ts.iter()
-                                    .any(|t| s(t, "id") == id && t["group"] == target["group"])
-                            })
-                        })
-                        .unwrap_or_default()
-                } else {
-                    s(&target, "id").to_owned()
-                };
-                v.drop_task(&t, s(&target, "group"), &before, None);
-            }
-            true
-        });
-        card.add_controller(drop);
+        self.attach_drop(&card, task.clone(), following);
         let click = gtk::GestureClick::new();
         let weak = Rc::downgrade(self);
         let id = s(&task, "id").to_owned();
